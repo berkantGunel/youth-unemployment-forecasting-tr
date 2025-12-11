@@ -1,20 +1,22 @@
 {
-  "model_name": "Random Forest",
+  "model_name": "ARIMA",
   "feature_columns": [
     "year",
     "month",
     "quarter",
     "time_index",
     "month_sin",
-    "month_cos"
+    "month_cos",
+    "inflation"
   ],
-  "base_year": 2023,
+  "include_economic": true,
+  "base_year": 2006,
   "base_month": 1,
   "base_time_index": 0,
-  "mae": 0.7159,
-  "rmse": 0.8362,
-  "r2": -3.8526,
-  "training_data_range": "2023-01 to 2025-10",
-  "training_samples": 27,
-  "test_samples": 7
+  "mae": 2.8276,
+  "rmse": 3.2656,
+  "r2": -1.5523,
+  "training_data_range": "2006-01 to 2025-10",
+  "training_samples": 190,
+  "test_samples": 48
 }

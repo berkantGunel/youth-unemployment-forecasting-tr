@@ -108,14 +108,22 @@ def create_features_for_prediction(
     return pd.DataFrame([features])
 
 
-def get_feature_columns() -> List[str]:
+def get_feature_columns(include_economic: bool = False) -> List[str]:
     """
     Get the list of feature columns used for model training.
+    
+    Args:
+        include_economic: Whether to include economic indicators (inflation, etc.)
     
     Returns:
         List of feature column names
     """
-    return ['year', 'month', 'quarter', 'time_index', 'month_sin', 'month_cos']
+    base_features = ['year', 'month', 'quarter', 'time_index', 'month_sin', 'month_cos']
+    
+    if include_economic:
+        base_features.extend(['inflation'])
+    
+    return base_features
 
 
 def prepare_train_test_split(

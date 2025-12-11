@@ -68,7 +68,7 @@ def extract_month_number(month_str: str) -> int:
 def convert_excel_to_csv(
     excel_path: str,
     output_path: str,
-    start_year: int = 2023,
+    start_year: int = 2005,
     end_year: int = 2025
 ) -> pd.DataFrame:
     """
