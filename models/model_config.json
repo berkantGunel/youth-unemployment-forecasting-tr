@@ -1,0 +1,20 @@
+{
+  "model_name": "Random Forest",
+  "feature_columns": [
+    "year",
+    "month",
+    "quarter",
+    "time_index",
+    "month_sin",
+    "month_cos"
+  ],
+  "base_year": 2023,
+  "base_month": 1,
+  "base_time_index": 0,
+  "mae": 0.7159,
+  "rmse": 0.8362,
+  "r2": -3.8526,
+  "training_data_range": "2023-01 to 2025-10",
+  "training_samples": 27,
+  "test_samples": 7
+}
