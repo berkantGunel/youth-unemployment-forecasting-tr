@@ -1,3 +1,15 @@
+---
+title: Youth Unemployment Forecasting Turkey
+emoji: 📊
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 4.0.0
+app_file: app.py
+pinned: false
+license: mit
+---
+
 # 🇹🇷 Youth Unemployment Forecasting Using TÜİK Data
 
 A machine learning project that predicts **future youth unemployment rates (ages 15-24)** in Turkey using TÜİK (Turkish Statistical Institute) monthly data from 2023-2025.
