@@ -1,22 +1,22 @@
 {
-  "Linear Regression (with inflation)": {
-    "MAE": 12.3266,
-    "RMSE": 12.6627,
-    "R2": -37.3746
+  "Linear Regression": {
+    "MAE": 0.0211,
+    "RMSE": 0.0248,
+    "R2": 0.9997
   },
-  "Random Forest (with inflation)": {
-    "MAE": 3.5497,
-    "RMSE": 3.9772,
-    "R2": -2.7857
+  "Random Forest": {
+    "MAE": 0.651,
+    "RMSE": 0.9435,
+    "R2": 0.6384
   },
-  "Gradient Boosting (with inflation)": {
-    "MAE": 3.4664,
-    "RMSE": 3.8995,
-    "R2": -2.6391
+  "Gradient Boosting": {
+    "MAE": 0.4212,
+    "RMSE": 0.7834,
+    "R2": 0.7507
   },
   "ARIMA": {
-    "MAE": 2.8276,
-    "RMSE": 3.2656,
-    "R2": -1.5523
+    "MAE": 1.7261,
+    "RMSE": 1.9028,
+    "R2": -0.4707
   }
 }

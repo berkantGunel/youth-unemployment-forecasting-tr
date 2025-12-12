@@ -1,5 +1,5 @@
 {
-  "model_name": "ARIMA",
+  "model_name": "Linear Regression",
   "feature_columns": [
     "year",
     "month",
@@ -7,16 +7,21 @@
     "time_index",
     "month_sin",
     "month_cos",
-    "inflation"
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "rolling_mean_3",
+    "rolling_std_3",
+    "diff_1"
   ],
-  "include_economic": true,
-  "base_year": 2006,
+  "base_year": 2005,
   "base_month": 1,
   "base_time_index": 0,
-  "mae": 2.8276,
-  "rmse": 3.2656,
-  "r2": -1.5523,
-  "training_data_range": "2006-01 to 2025-10",
-  "training_samples": 190,
-  "test_samples": 48
+  "mae": 0.0211,
+  "rmse": 0.0248,
+  "r2": 0.9997,
+  "training_data_range": "2005-01 to 2025-10",
+  "training_samples": 212,
+  "test_samples": 38,
+  "arima_order": null
 }

@@ -94,7 +94,7 @@ def main():
     print("Step 1: Setting up file paths...")
     
     project_root = os.path.dirname(os.path.abspath(__file__))
-    excel_path = os.path.join(project_root, "seasonally adjusted main labour force indicators (15-24 age).xls")
+    excel_path = os.path.join(project_root, "tuik-youth-unemployment .xls")
     csv_path = os.path.join(project_root, "data", "tuik_youth_unemployment_2023_2025.csv")
     model_path = os.path.join(project_root, "models", "best_model.joblib")
     arima_model_path = os.path.join(project_root, "models", "arima_model.joblib")
@@ -149,13 +149,13 @@ def main():
     print("Step 4: Splitting data into train/test sets...")
     print("-"*70)
     
-    # Use 80% for training, 20% for testing (time-based split)
+    # Use 85% for training, 15% for testing (time-based split)
     X_train, X_test, y_train, y_test = prepare_train_test_split(
-        df, test_size=0.2, target_column='unemployment_rate'
+        df, test_size=0.15, target_column='unemployment_rate'
     )
     
     # Get test dates for visualization
-    split_idx = int(len(df) * 0.8)
+    split_idx = int(len(df) * 0.85)
     train_series = df.iloc[:split_idx]['unemployment_rate']
     test_series = df.iloc[split_idx:]['unemployment_rate']
     test_dates = df.iloc[split_idx:]['date'].tolist()

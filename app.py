@@ -254,7 +254,7 @@ def get_available_models():
 
 
 def create_features_for_date(year: int, month: int, inflation_rate: float = None) -> pd.DataFrame:
-    """Create feature vector for a given year and month."""
+    """Create feature vector for a given year and month, using iterative forecasting for lag features."""
     base_year = config.get('base_year', 2005)
     base_month = config.get('base_month', 1)
     base_time_index = config.get('base_time_index', 0)
@@ -270,6 +270,68 @@ def create_features_for_date(year: int, month: int, inflation_rate: float = None
         'month_sin': np.sin(2 * np.pi * month / 12),
         'month_cos': np.cos(2 * np.pi * month / 12)
     }
+    
+    # Calculate lag features using iterative forecasting
+    if data is not None and 'unemployment_rate' in data.columns:
+        # Get the last date in our data
+        last_data_year = data['year'].iloc[-1]
+        last_data_month = data['month'].iloc[-1]
+        
+        # Calculate how many months ahead we're forecasting
+        last_data_time = last_data_year * 12 + last_data_month
+        target_time = year * 12 + month
+        months_ahead = target_time - last_data_time
+        
+        if months_ahead <= 0:
+            # We're predicting within the historical data range
+            last_values = data['unemployment_rate'].tail(3).tolist()
+        else:
+            # We need to do iterative forecasting
+            # Start with the last known values
+            known_values = data['unemployment_rate'].tail(6).tolist()
+            
+            # Get the historical trend (average monthly change)
+            recent_diffs = data['unemployment_rate'].diff().tail(12).dropna()
+            avg_monthly_change = recent_diffs.mean()
+            monthly_std = recent_diffs.std()
+            
+            # Iteratively predict each month up to the target
+            predicted_values = known_values.copy()
+            
+            for i in range(months_ahead):
+                # Calculate the month for this step (for seasonality)
+                step_month = ((last_data_month + i) % 12) + 1
+                
+                # Apply trend with seasonal adjustment
+                # Spring/Summer (Apr-Aug) tends to have lower unemployment
+                # Fall/Winter (Sep-Mar) tends to have higher unemployment
+                seasonal_factor = 0.0
+                if step_month in [4, 5, 6, 7, 8]:  # Spring/Summer
+                    seasonal_factor = -0.1
+                elif step_month in [1, 2, 3, 11, 12]:  # Fall/Winter
+                    seasonal_factor = 0.1
+                
+                # Next prediction based on recent trend + seasonality
+                next_pred = predicted_values[-1] + avg_monthly_change + seasonal_factor
+                
+                # Add some regression to mean (prevent runaway predictions)
+                historical_mean = data['unemployment_rate'].mean()
+                next_pred = next_pred * 0.95 + historical_mean * 0.05
+                
+                # Keep within reasonable bounds
+                next_pred = max(5, min(35, next_pred))
+                
+                predicted_values.append(next_pred)
+            
+            last_values = predicted_values[-3:]
+        
+        if len(last_values) >= 3:
+            features['lag_1'] = last_values[-1]
+            features['lag_2'] = last_values[-2]
+            features['lag_3'] = last_values[-3]
+            features['rolling_mean_3'] = np.mean(last_values)
+            features['rolling_std_3'] = np.std(last_values) if len(set(last_values)) > 1 else 0.5
+            features['diff_1'] = last_values[-1] - last_values[-2]
     
     # Add inflation if provided (for scenario mode)
     if inflation_rate is not None:
@@ -1743,6 +1805,6 @@ if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
         server_port=7860,
-        share=False,
+        share=True,
         show_error=True
     )

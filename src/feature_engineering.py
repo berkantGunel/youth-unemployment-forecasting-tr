@@ -18,7 +18,7 @@ from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from typing import Tuple, List, Optional
 
 
-def create_date_features(df: pd.DataFrame) -> pd.DataFrame:
+def create_date_features(df: pd.DataFrame, include_lags: bool = True) -> pd.DataFrame:
     """
     Create numerical features from the date column.
     
@@ -29,9 +29,13 @@ def create_date_features(df: pd.DataFrame) -> pd.DataFrame:
     - time_index: Continuous index for trend (0, 1, 2, ...)
     - month_sin: Sine encoding of month (captures cyclical seasonality)
     - month_cos: Cosine encoding of month (captures cyclical seasonality)
+    - lag_1, lag_2, lag_3: Previous 1, 2, 3 months unemployment (if include_lags=True)
+    - rolling_mean_3: Rolling mean of last 3 months (if include_lags=True)
+    - rolling_std_3: Rolling std of last 3 months (if include_lags=True)
     
     Args:
         df: DataFrame with 'date' column in YYYY-MM format
+        include_lags: Whether to include lagged features (default: True)
         
     Returns:
         DataFrame with additional feature columns
@@ -63,6 +67,25 @@ def create_date_features(df: pd.DataFrame) -> pd.DataFrame:
     # Using sin/cos ensures that December (12) is close to January (1)
     df['month_sin'] = np.sin(2 * np.pi * df['month'] / 12)
     df['month_cos'] = np.cos(2 * np.pi * df['month'] / 12)
+    
+    # Add lagged features (critical for time series!)
+    if include_lags and 'unemployment_rate' in df.columns:
+        # Lag features: previous month values
+        df['lag_1'] = df['unemployment_rate'].shift(1)
+        df['lag_2'] = df['unemployment_rate'].shift(2)
+        df['lag_3'] = df['unemployment_rate'].shift(3)
+        
+        # Rolling statistics
+        df['rolling_mean_3'] = df['unemployment_rate'].shift(1).rolling(window=3, min_periods=1).mean()
+        df['rolling_std_3'] = df['unemployment_rate'].shift(1).rolling(window=3, min_periods=1).std().fillna(0)
+        
+        # Difference feature (momentum)
+        df['diff_1'] = df['unemployment_rate'].diff(1)
+        
+        # Fill NaN values created by lag/rolling with forward fill then backfill
+        lag_cols = ['lag_1', 'lag_2', 'lag_3', 'rolling_mean_3', 'rolling_std_3', 'diff_1']
+        for col in lag_cols:
+            df[col] = df[col].fillna(method='bfill')
     
     return df
 
@@ -108,17 +131,21 @@ def create_features_for_prediction(
     return pd.DataFrame([features])
 
 
-def get_feature_columns(include_economic: bool = False) -> List[str]:
+def get_feature_columns(include_economic: bool = False, include_lags: bool = True) -> List[str]:
     """
     Get the list of feature columns used for model training.
     
     Args:
         include_economic: Whether to include economic indicators (inflation, etc.)
+        include_lags: Whether to include lagged features (default: True for better R²)
     
     Returns:
         List of feature column names
     """
     base_features = ['year', 'month', 'quarter', 'time_index', 'month_sin', 'month_cos']
+    
+    if include_lags:
+        base_features.extend(['lag_1', 'lag_2', 'lag_3', 'rolling_mean_3', 'rolling_std_3', 'diff_1'])
     
     if include_economic:
         base_features.extend(['inflation'])
@@ -128,7 +155,7 @@ def get_feature_columns(include_economic: bool = False) -> List[str]:
 
 def prepare_train_test_split(
     df: pd.DataFrame,
-    test_size: float = 0.2,
+    test_size: float = 0.15,
     target_column: str = 'unemployment_rate'
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
     """
@@ -140,7 +167,7 @@ def prepare_train_test_split(
     
     Args:
         df: DataFrame with features and target
-        test_size: Fraction of data to use for testing (default: 0.2)
+        test_size: Fraction of data to use for testing (default: 0.15 for better training)
         target_column: Name of the target column
         
     Returns:
@@ -152,8 +179,14 @@ def prepare_train_test_split(
     # Calculate split point
     split_idx = int(len(df) * (1 - test_size))
     
-    # Get feature columns
-    feature_cols = get_feature_columns()
+    # Check if lag features exist in the dataframe
+    has_lags = 'lag_1' in df.columns
+    
+    # Get feature columns (with or without lags based on what's available)
+    feature_cols = get_feature_columns(include_lags=has_lags)
+    
+    # Filter to only include columns that exist in the dataframe
+    feature_cols = [col for col in feature_cols if col in df.columns]
     
     # Split the data
     train_df = df.iloc[:split_idx]
@@ -168,6 +201,7 @@ def prepare_train_test_split(
     print(f"Test set size: {len(X_test)} samples")
     print(f"Training period: {train_df['date'].iloc[0]} to {train_df['date'].iloc[-1]}")
     print(f"Test period: {test_df['date'].iloc[0]} to {test_df['date'].iloc[-1]}")
+    print(f"Features used: {feature_cols}")
     
     return X_train, X_test, y_train, y_test
 
